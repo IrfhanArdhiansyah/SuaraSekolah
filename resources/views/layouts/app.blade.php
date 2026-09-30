@@ -20,11 +20,6 @@
     <link rel="stylesheet" type="text/css" href="//cdn.jsdelivr.net/npm/slick-carousel@1.8.1/slick/slick-theme.css" />
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
     <style>
-        html,
-        body {
-            overflow-x: hidden;
-        }
-
         .navbar .navbar-collapse {
             visibility: visible;
         }
@@ -34,7 +29,7 @@
 
 <body class="@yield('body-class')">
 
-    {{-- <x-navbar /> --}}
+    <x-navbar />
     @yield('content')
     {{-- <x-footer /> --}}
     {{-- CDN Tabler --}}
