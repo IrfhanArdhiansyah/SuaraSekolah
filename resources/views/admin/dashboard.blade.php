@@ -4,93 +4,205 @@
 @section('body-class', 'student-dashboard-page')
 
 @section('content')
-	<main class="admin-main">
-		<header class="admin-header">
-			<div>
-				<span class="student-eyebrow"><x-icon name="gauge-high" /> Panel pengelola</span>
-				<h1>Kelola aspirasi siswa</h1>
-				<p>Tinjau laporan, perbarui status, dan kirim tanggapan kepada siswa.</p>
-			</div>
-			<div class="admin-header-actions">
-				<span>{{ auth()->user()->name }}</span>
-				<a class="button button-secondary" href="{{ route('home') }}">Lihat situs</a>
-				<form action="{{ route('logout') }}" method="POST">
-					@csrf
-					<button class="button button-secondary" type="submit">Keluar</button>
-				</form>
-			</div>
-		</header>
+	<div class="student-layout">
+		<x-admin-sidebar active="dashboard" />
 
-		<x-flash-alert />
-		@if ($errors->any())
-			<div class="form-error-banner" role="alert">{{ $errors->first() }}</div>
-		@endif
-
-		<section class="student-summary-cards admin-summary-cards" aria-label="Ringkasan aspirasi">
-			@foreach (['Dikirim' => 'Menunggu', 'Diproses' => 'Diproses', 'Selesai' => 'Selesai'] as $status => $label)
-				<article class="summary-stat-card {{ $status === 'Selesai' ? 'is-done' : ($status === 'Diproses' ? 'is-progress' : 'is-sent') }}">
-					<strong class="summary-stat-value">{{ $counts->get($status, 0) }}</strong>
-					<span class="summary-stat-label">{{ $label }}</span>
-				</article>
-			@endforeach
-		</section>
-
-		<section class="student-panel admin-aspiration-panel" aria-labelledby="admin-aspirations-title">
-			<div class="student-panel-head">
+		<main class="student-main">
+			<header class="admin-header">
 				<div>
-					<h2 id="admin-aspirations-title">Semua laporan</h2>
-					<p>{{ $aspirasis->total() }} aspirasi tercatat</p>
+					<span class="student-eyebrow"><x-icon name="shield-halved" /> Panel pengelola</span>
+					<h1>Kelola aspirasi siswa</h1>
+					<p>Tinjau laporan masuk, perbarui status penanganan, dan kirim tanggapan resmi sekolah.</p>
 				</div>
-			</div>
+				<div class="admin-header-actions">
+					<span class="admin-pill-stat">
+						<x-icon name="users" />
+						<span>{{ $totalStudents }} Siswa Terdaftar</span>
+					</span>
+					<a class="button button-secondary" href="{{ route('admin.kategori.index') }}">
+						<x-icon name="tag" />
+						<span>Kategori</span>
+					</a>
+				</div>
+			</header>
 
-			<div class="admin-aspiration-list">
-				@forelse ($aspirasis as $aspirasi)
-					<article class="admin-aspiration-item">
-						<div class="admin-aspiration-summary">
-							<div>
-								<span class="admin-aspiration-category">{{ $aspirasi->kategori?->nama_kategori ?? 'Lainnya' }}</span>
-								<h3>{{ $aspirasi->judul }}</h3>
-							</div>
-							<time datetime="{{ $aspirasi->created_at->toDateString() }}">{{ $aspirasi->created_at->format('d M Y') }}</time>
-						</div>
-						<p class="admin-aspiration-description">{{ $aspirasi->isi_aspirasi }}</p>
-						<div class="admin-aspiration-owner">
-							<span>{{ $aspirasi->user?->name ?? 'Pengguna' }}</span>
-							<span>{{ $aspirasi->user?->email }}</span>
-							<span>{{ $aspirasi->lokasi }}</span>
-						</div>
-						@if ($aspirasi->foto)
-							<a class="admin-aspiration-photo" href="{{ \Illuminate\Support\Facades\Storage::url($aspirasi->foto) }}" target="_blank" rel="noopener">Lihat foto lampiran</a>
-						@endif
+			<x-flash-alert />
+			@if ($errors->any())
+				<div class="form-error-banner" role="alert">{{ $errors->first() }}</div>
+			@endif
 
-						<form class="admin-aspiration-update" action="{{ route('admin.aspirasi.update', $aspirasi) }}" method="POST">
-							@csrf
-							@method('PATCH')
-							<div class="admin-form-field">
-								<label for="aspirasi-status-{{ $aspirasi->id }}">Status</label>
-								<select id="aspirasi-status-{{ $aspirasi->id }}" name="status" required>
-									@foreach (['Dikirim', 'Diproses', 'Selesai'] as $status)
-										<option value="{{ $status }}" @selected(old('status', $aspirasi->status) === $status)>{{ $status }}</option>
-									@endforeach
-								</select>
-							</div>
-							<div class="admin-form-field admin-response-field">
-								<label for="aspirasi-response-{{ $aspirasi->id }}">Tanggapan</label>
-								<textarea id="aspirasi-response-{{ $aspirasi->id }}" name="tanggapan" rows="2" maxlength="2000" placeholder="Tulis tanggapan untuk siswa">{{ old('tanggapan', $aspirasi->tanggapan) }}</textarea>
-							</div>
-							<button class="button button-primary" type="submit">Simpan pembaruan</button>
-						</form>
-					</article>
-				@empty
-					<div class="student-empty-state">
-						<span class="student-empty-icon"><x-icon name="clipboard-question" /></span>
-						<h3>Belum ada aspirasi masuk</h3>
-						<p>Laporan siswa akan muncul di sini setelah dikirim.</p>
+			<section class="student-summary-cards admin-summary-cards" aria-label="Ringkasan aspirasi">
+				<article class="summary-stat-card is-sent">
+					<span class="summary-stat-icon"><x-icon name="paper-plane" /></span>
+					<strong class="summary-stat-value">{{ $counts->get('Dikirim', 0) }}</strong>
+					<span class="summary-stat-label">Menunggu Verifikasi</span>
+				</article>
+
+				<article class="summary-stat-card is-progress">
+					<span class="summary-stat-icon"><x-icon name="clock" /></span>
+					<strong class="summary-stat-value">{{ $counts->get('Diproses', 0) }}</strong>
+					<span class="summary-stat-label">Sedang Diproses</span>
+				</article>
+
+				<article class="summary-stat-card is-total">
+					<span class="summary-stat-icon"><x-icon name="stack-2" /></span>
+					<strong class="summary-stat-value">{{ $totalAspirasi }}</strong>
+					<span class="summary-stat-label">Total Aspirasi</span>
+				</article>
+
+				<article class="summary-stat-card is-done">
+					<span class="summary-stat-icon"><x-icon name="circle-check" /></span>
+					<strong class="summary-stat-value">{{ $counts->get('Selesai', 0) }}</strong>
+					<span class="summary-stat-label">Selesai Ditangani</span>
+				</article>
+			</section>
+
+			<section class="student-panel admin-aspiration-panel" aria-labelledby="admin-aspirations-title">
+				<div class="student-panel-head">
+					<div>
+						<h2 id="admin-aspirations-title">Semua laporan aspirasi</h2>
+						<p>Menampilkan {{ $aspirasis->total() }} aspirasi tercatat di sistem.</p>
 					</div>
-				@endforelse
-			</div>
+					@if ($counts->get('Selesai', 0) > 0)
+						<a class="button button-secondary admin-pdf-recap-btn" href="{{ route('admin.aspirasi.export-pdf', ['kategori_id' => $filters['kategori_id'], 'q' => $filters['q']]) }}">
+							<x-icon name="download" />
+							<span>Download PDF Rekap (Selesai)</span>
+						</a>
+					@endif
+				</div>
 
-			{{ $aspirasis->links() }}
-		</section>
-	</main>
+				<form class="admin-filter-bar" method="GET" action="{{ route('admin.dashboard') }}">
+					<div class="admin-filter-search">
+						<x-icon name="magnifying-glass" />
+						<input
+							type="search"
+							name="q"
+							value="{{ $filters['q'] }}"
+							placeholder="Cari judul, lokasi, atau nama siswa..."
+							aria-label="Cari aspirasi"
+						>
+					</div>
+
+					<select name="status" aria-label="Filter status">
+						<option value="">Semua Status</option>
+						@foreach (['Dikirim', 'Diproses', 'Selesai'] as $status)
+							<option value="{{ $status }}" @selected($filters['status'] === $status)>{{ $status }}</option>
+						@endforeach
+					</select>
+
+					<select name="kategori_id" aria-label="Filter kategori">
+						<option value="">Semua Kategori</option>
+						@foreach ($kategoris as $kategori)
+							<option value="{{ $kategori->id }}" @selected($filters['kategori_id'] === $kategori->id)>{{ $kategori->nama_kategori }}</option>
+						@endforeach
+					</select>
+
+					<button class="button button-primary" type="submit">Terapkan</button>
+					@if ($filters['q'] !== '' || $filters['status'] !== '' || $filters['kategori_id'] > 0)
+						<a class="button button-secondary" href="{{ route('admin.dashboard') }}">Reset</a>
+					@endif
+				</form>
+
+				<div class="admin-aspiration-list">
+					@forelse ($aspirasis as $aspirasi)
+						<article class="admin-aspiration-item">
+							<div class="admin-aspiration-summary">
+								<div>
+									<div class="admin-item-badges">
+										<span class="admin-aspiration-category">{{ $aspirasi->kategori?->nama_kategori ?? 'Lainnya' }}</span>
+										<span class="student-status {{ $aspirasi->status === 'Selesai' ? 'status-complete' : ($aspirasi->status === 'Diproses' ? 'status-progress' : 'status-sent') }}">
+											{{ $aspirasi->status }}
+										</span>
+									</div>
+									<h3>{{ $aspirasi->judul }}</h3>
+								</div>
+								<div class="admin-item-top-actions">
+									<time datetime="{{ $aspirasi->created_at->toDateString() }}">{{ $aspirasi->created_at->format('d M Y') }}</time>
+									<form action="{{ route('admin.aspirasi.destroy', $aspirasi) }}" method="POST" onsubmit="return confirm('Hapus aspirasi ini secara permanen?');">
+										@csrf
+										@method('DELETE')
+										<button class="admin-delete-btn" type="submit" title="Hapus aspirasi" aria-label="Hapus aspirasi {{ $aspirasi->judul }}">
+											<x-icon name="trash" />
+										</button>
+									</form>
+								</div>
+							</div>
+
+							<p class="admin-aspiration-description">{{ $aspirasi->isi_aspirasi }}</p>
+
+							<div class="admin-aspiration-owner">
+								<span><x-icon name="user" /> {{ $aspirasi->user?->name ?? 'Pengguna' }}</span>
+								<span><x-icon name="envelope" /> {{ $aspirasi->user?->email }}</span>
+								<span><x-icon name="location-dot" /> {{ $aspirasi->lokasi ?: 'Lokasi tidak dicantumkan' }}</span>
+							</div>
+
+							@if ($aspirasi->foto)
+								<a class="admin-aspiration-photo" href="{{ \Illuminate\Support\Facades\Storage::url($aspirasi->foto) }}" target="_blank" rel="noopener">
+									<x-icon name="photo" />
+									<span>Lihat foto lampiran</span>
+								</a>
+							@endif
+
+							@if ($aspirasi->status === 'Selesai')
+								<div class="admin-aspiration-done-box">
+									<div class="admin-done-top">
+										<div class="admin-done-badge">
+											<x-icon name="circle-check" />
+											<span>Penanganan selesai</span>
+										</div>
+										<a class="admin-download-pdf-btn" href="{{ route('admin.aspirasi.pdf', $aspirasi) }}">
+											<x-icon name="download" />
+											<span>Download PDF</span>
+										</a>
+									</div>
+									@if ($aspirasi->tanggapan)
+										<p class="admin-done-response"><strong>Tanggapan Sekolah:</strong> {{ $aspirasi->tanggapan }}</p>
+									@endif
+									@if ($aspirasi->penilaian)
+										<div class="admin-done-rating">
+											<span class="admin-done-stars" aria-label="Rating {{ $aspirasi->penilaian->rating }} dari 5">
+												<x-icon name="star" />
+												<strong>{{ $aspirasi->penilaian->rating }}/5</strong>
+											</span>
+											@if ($aspirasi->penilaian->komentar)
+												<span class="admin-done-comment">"{{ $aspirasi->penilaian->komentar }}"</span>
+											@endif
+										</div>
+									@endif
+								</div>
+							@else
+								<form class="admin-aspiration-update" action="{{ route('admin.aspirasi.update', $aspirasi) }}" method="POST">
+									@csrf
+									@method('PATCH')
+									<div class="admin-form-field">
+										<label for="aspirasi-status-{{ $aspirasi->id }}">Status</label>
+										<select id="aspirasi-status-{{ $aspirasi->id }}" name="status" required>
+											@foreach (['Dikirim', 'Diproses', 'Selesai'] as $status)
+												<option value="{{ $status }}" @selected($aspirasi->status === $status)>{{ $status }}</option>
+											@endforeach
+										</select>
+									</div>
+									<div class="admin-form-field admin-response-field">
+										<label for="aspirasi-response-{{ $aspirasi->id }}">Tanggapan Sekolah</label>
+										<textarea id="aspirasi-response-{{ $aspirasi->id }}" name="tanggapan" rows="2" maxlength="2000" placeholder="Tulis tanggapan resmi untuk siswa...">{{ $aspirasi->tanggapan }}</textarea>
+									</div>
+									<button class="button button-primary" type="submit">Simpan pembaruan</button>
+								</form>
+							@endif
+						</article>
+					@empty
+						<div class="student-empty-state">
+							<span class="student-empty-icon"><x-icon name="clipboard-question" /></span>
+							<h3>Belum ada aspirasi</h3>
+							<p>Tidak ada laporan yang cocok dengan filter atau belum ada aspirasi masuk.</p>
+						</div>
+					@endforelse
+				</div>
+
+				<div class="admin-pagination-wrap">
+					{{ $aspirasis->links() }}
+				</div>
+			</section>
+		</main>
+	</div>
 @endsection

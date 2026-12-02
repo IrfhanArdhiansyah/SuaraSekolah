@@ -6,6 +6,7 @@
 @php
 	$aspirasis ??= [];
 	$aspirasiBaruId ??= null;
+	$categories ??= [];
 	$statusMap = [
 		'Selesai' => ['icon' => 'circle-check', 'bg' => 'bg-green-soft'],
 		'Diproses' => ['icon' => 'spinner', 'bg' => 'bg-amber-soft'],
@@ -18,6 +19,11 @@
 		<x-student-sidebar active="aspirasi" />
 
 		<main class="student-main">
+			<x-flash-alert />
+			@if ($errors->any())
+				<div class="form-error-banner" role="alert">{{ $errors->first() }}</div>
+			@endif
+
 			<x-student-topbar
 				eyebrow="Riwayat aspirasi"
 				eyebrow-icon="folder-open"
@@ -36,7 +42,15 @@
 						<h2 id="my-aspirations-title">Daftar aspirasi</h2>
 						<p>Seluruh riwayat aspirasi yang pernah kamu kirimkan ke sekolah.</p>
 					</div>
-					<span class="student-count">{{ count($aspirasis) }} aspirasi</span>
+					<div class="student-panel-head-actions">
+						@if (collect($aspirasis)->contains('status', 'Selesai'))
+							<a class="admin-download-pdf-btn" href="{{ route('aspirasi-saya.export-pdf') }}">
+								<x-icon name="download" />
+								<span>Download PDF (Selesai)</span>
+							</a>
+						@endif
+						<span class="student-count">{{ count($aspirasis) }} aspirasi</span>
+					</div>
 				</div>
 
 				<div class="aspirations-toolbar">
@@ -60,10 +74,17 @@
 							class="student-aspiration-row aspiration-card-interactive{{ $aspirasiBaruId !== null && ($aspirasi['id'] ?? null) === $aspirasiBaruId ? ' is-new' : '' }}"
 							data-status="{{ $aspirasi['status'] }}"
 							data-status-class="{{ $aspirasi['status_class'] }}"
+							data-update-url="{{ route('aspirasi.update', $aspirasi['id']) }}"
+							data-delete-url="{{ route('aspirasi.destroy', $aspirasi['id']) }}"
+							data-rating-url="{{ route('aspirasi.penilaian.store', $aspirasi['id']) }}"
+							data-pdf-url="{{ route('aspirasi.pdf', $aspirasi['id']) }}"
+							data-rating="{{ $aspirasi['rating'] ?? '' }}"
+							data-ulasan="{{ $aspirasi['ulasan'] ?? '' }}"
 							data-title="{{ strtolower($aspirasi['judul']) }}"
 							data-category="{{ strtolower($aspirasi['kategori']) }}"
 							data-judul="{{ $aspirasi['judul'] }}"
 							data-kategori="{{ $aspirasi['kategori'] }}"
+							data-kategori-value="{{ $aspirasi['kategori_value'] }}"
 							data-tanggal="{{ $aspirasi['tanggal'] }}"
 							data-tanggal-label="{{ \Illuminate\Support\Carbon::parse($aspirasi['tanggal'])->format('d M Y') }}"
 							data-lokasi="{{ $aspirasi['lokasi'] ?? '' }}"
@@ -80,6 +101,13 @@
 									<small><x-icon name="tag" /> {{ $aspirasi['kategori'] }}</small>
 									@if (!empty($aspirasi['tanggapan']))
 										<span class="has-response-badge"><x-icon name="message-dots" /> Ada tanggapan</span>
+									@endif
+									@if ($aspirasi['status'] === 'Selesai')
+										@if (!empty($aspirasi['rating']))
+											<span class="aspiration-rating-badge"><x-icon name="star" /> {{ $aspirasi['rating'] }}/5</span>
+										@else
+											<span class="aspiration-rating-cta"><x-icon name="star" /> Beri rating</span>
+										@endif
 									@endif
 								</span>
 								@if (!empty($aspirasi['deskripsi']))
@@ -133,79 +161,212 @@
 			</header>
 
 			<div class="aspiration-modal-body" data-lenis-prevent>
-				<dl class="aspiration-modal-meta">
-					<div>
-						<dt>Status</dt>
-						<dd><span class="student-status" id="aspirationModalStatus"></span></dd>
-					</div>
-					<div>
-						<dt>Tanggal kejadian</dt>
-						<dd><time id="aspirationModalTanggal" datetime=""></time></dd>
-					</div>
-					<div>
-						<dt>Lokasi</dt>
-						<dd id="aspirationModalLokasi"></dd>
-					</div>
-				</dl>
+				<div id="aspirationModalDetails">
+					<dl class="aspiration-modal-meta">
+						<div>
+							<dt>Status</dt>
+							<dd><span class="student-status" id="aspirationModalStatus"></span></dd>
+						</div>
+						<div>
+							<dt>Tanggal kejadian</dt>
+							<dd><time id="aspirationModalTanggal" datetime=""></time></dd>
+						</div>
+						<div>
+							<dt>Lokasi</dt>
+							<dd id="aspirationModalLokasi"></dd>
+						</div>
+					</dl>
 
-				<section class="aspiration-modal-section" aria-labelledby="aspirationModalDeskripsiTitle">
-					<h3 id="aspirationModalDeskripsiTitle">Deskripsi &amp; usulan</h3>
-					<p id="aspirationModalDeskripsi"></p>
-				</section>
+					<ol class="aspiration-modal-timeline" id="aspirationModalTimeline" aria-label="Tahapan aspirasi">
+						<li class="aspiration-modal-timeline-step" data-timeline-status="Dikirim">
+							<span class="aspiration-modal-timeline-number">1</span>
+							<span class="aspiration-modal-timeline-label">Dikirim</span>
+						</li>
+						<li class="aspiration-modal-timeline-step" data-timeline-status="Diproses">
+							<span class="aspiration-modal-timeline-number">2</span>
+							<span class="aspiration-modal-timeline-label">Diproses</span>
+						</li>
+						<li class="aspiration-modal-timeline-step" data-timeline-status="Selesai">
+							<span class="aspiration-modal-timeline-number">3</span>
+							<span class="aspiration-modal-timeline-label">Selesai</span>
+						</li>
+					</ol>
 
-				<figure class="aspiration-modal-figure" id="aspirationModalFigure" hidden>
-					<figcaption>Galeri/Gambar Bukti</figcaption>
-					<div class="aspiration-modal-photo-gallery">
-						<button
-							type="button"
-							class="aspiration-modal-photo-trigger"
-							id="aspirationModalPhotoTrigger"
-							aria-label="Perbesar gambar bukti"
-						>
-							<span class="aspiration-modal-photo-frame">
-								<img
-									class="aspiration-modal-photo-background"
-									id="aspirationModalFotoBackground"
-									alt=""
-									aria-hidden="true"
-									loading="lazy"
-									decoding="async"
-								>
-								<span class="aspiration-modal-photo-skeleton" id="aspirationModalPhotoSkeleton" aria-hidden="true"></span>
-								<img
-									class="aspiration-modal-photo-image"
-									id="aspirationModalFoto"
-									alt=""
-									loading="lazy"
-									decoding="async"
-								>
-								<span class="aspiration-modal-photo-error" id="aspirationModalPhotoError" role="status" hidden>
-									<x-icon name="image" />
-									<span>Gambar tidak dapat dimuat</span>
+					<section class="aspiration-modal-section" aria-labelledby="aspirationModalDeskripsiTitle">
+						<h3 id="aspirationModalDeskripsiTitle">Deskripsi &amp; usulan</h3>
+						<p id="aspirationModalDeskripsi"></p>
+					</section>
+
+					<figure class="aspiration-modal-figure" id="aspirationModalFigure">
+						<figcaption>Gambar bukti</figcaption>
+						<div class="aspiration-modal-photo-gallery">
+							<div class="aspiration-modal-photo-empty" id="aspirationModalPhotoEmpty" role="status" hidden>
+								<x-icon name="image" />
+								<span>Belum ada gambar bukti</span>
+							</div>
+							<button
+								type="button"
+								class="aspiration-modal-photo-trigger"
+								id="aspirationModalPhotoTrigger"
+								aria-label="Perbesar gambar bukti"
+								hidden
+							>
+								<span class="aspiration-modal-photo-frame">
+									<img
+										class="aspiration-modal-photo-background"
+										id="aspirationModalFotoBackground"
+										width="960"
+										height="540"
+										alt=""
+										aria-hidden="true"
+										loading="lazy"
+										decoding="async"
+									>
+									<span class="aspiration-modal-photo-skeleton" id="aspirationModalPhotoSkeleton" aria-hidden="true"></span>
+									<img
+										class="aspiration-modal-photo-image"
+										id="aspirationModalFoto"
+										width="960"
+										height="540"
+										alt=""
+										loading="lazy"
+										decoding="async"
+									>
+									<span class="aspiration-modal-photo-error" id="aspirationModalPhotoError" role="status" hidden>
+										<x-icon name="image" />
+										<span>Gambar tidak dapat dimuat</span>
+									</span>
 								</span>
-							</span>
-						</button>
-						<div
-							class="aspiration-modal-thumbnails"
-							id="aspirationModalThumbnails"
-							role="group"
-							aria-label="Pilih gambar bukti"
-							hidden
-						></div>
-					</div>
-				</figure>
+							</button>
+							<div
+								class="aspiration-modal-thumbnails"
+								id="aspirationModalThumbnails"
+								role="group"
+								aria-label="Pilih gambar bukti"
+								hidden
+							></div>
+						</div>
+					</figure>
 
-				<section class="aspiration-modal-section" aria-labelledby="aspirationModalTanggapanTitle">
-					<h3 id="aspirationModalTanggapanTitle">Tanggapan sekolah</h3>
-					<p id="aspirationModalTanggapan"></p>
-					<p class="aspiration-modal-empty" id="aspirationModalTanggapanEmpty" hidden>
-						Belum ada tanggapan. Aspirasi kamu masih menunggu tindak lanjut dari pihak sekolah.
-					</p>
-				</section>
+					<section class="aspiration-modal-section" aria-labelledby="aspirationModalTanggapanTitle">
+						<h3 id="aspirationModalTanggapanTitle">Tanggapan sekolah</h3>
+						<p id="aspirationModalTanggapan"></p>
+						<p class="aspiration-modal-empty" id="aspirationModalTanggapanEmpty" hidden>
+							Belum ada tanggapan. Aspirasi kamu masih menunggu tindak lanjut dari pihak sekolah.
+						</p>
+					</section>
+
+					<section class="aspiration-modal-section aspiration-rating-box" id="aspirationModalRatingSection" aria-labelledby="aspirationModalRatingTitle" hidden>
+						<div class="aspiration-rating-head">
+							<div>
+								<h3 id="aspirationModalRatingTitle">Penilaian &amp; ulasan</h3>
+								<p>Bagaimana tingkat kepuasanmu atas penanganan aspirasi ini?</p>
+							</div>
+							<span class="aspiration-rating-label" id="ratingLabelText">Pilih bintang</span>
+						</div>
+
+						<form class="aspiration-rating-form" id="aspirationRatingForm" method="POST">
+							@csrf
+							<input type="hidden" name="rating" id="ratingValueInput" value="">
+
+							<div class="rating-star-picker" role="radiogroup" aria-label="Pilih rating 1 sampai 5 bintang">
+								@for ($star = 1; $star <= 5; $star++)
+									<button
+										type="button"
+										class="rating-star-btn"
+										data-star="{{ $star }}"
+										role="radio"
+										aria-checked="false"
+										aria-label="{{ $star }} bintang"
+									>
+										<x-icon name="star" />
+									</button>
+								@endfor
+							</div>
+
+							<div class="aspiration-modal-form-field">
+								<label for="ratingKomentar">Ulasan (opsional)</label>
+								<textarea id="ratingKomentar" name="komentar" rows="3" maxlength="1000" placeholder="Tulis pengalaman atau masukanmu setelah aspirasi ditangani..."></textarea>
+							</div>
+
+							<div class="aspiration-rating-actions">
+								<a class="admin-download-pdf-btn" id="aspirationModalPdfButton" href="#" hidden>
+									<x-icon name="download" />
+									<span>Download PDF</span>
+								</a>
+								<button class="button button-primary" id="ratingSubmitBtn" type="submit">Kirim penilaian</button>
+							</div>
+						</form>
+					</section>
+				</div>
+
+				<form
+					class="aspiration-modal-edit-form"
+					id="aspirationEditForm"
+					method="POST"
+					enctype="multipart/form-data"
+					hidden
+				>
+					@csrf
+					@method('PATCH')
+					<h3 id="aspirationEditTitle">Edit aspirasi</h3>
+
+					<div class="aspiration-modal-form-grid">
+						<div class="aspiration-modal-form-field">
+							<label for="aspirationEditKategori">Kategori</label>
+							<select id="aspirationEditKategori" name="kategori" required>
+								@foreach ($categories as $category)
+									<option value="{{ $category['value'] }}">{{ $category['label'] }}</option>
+								@endforeach
+							</select>
+						</div>
+						<div class="aspiration-modal-form-field">
+							<label for="aspirationEditTanggal">Tanggal kejadian</label>
+							<input id="aspirationEditTanggal" name="tanggal" type="date" required>
+						</div>
+						<div class="aspiration-modal-form-field">
+							<label for="aspirationEditLokasi">Lokasi</label>
+							<input id="aspirationEditLokasi" name="lokasi" type="text" maxlength="120" required>
+						</div>
+						<div class="aspiration-modal-form-field">
+							<label for="aspirationEditJudul">Judul aspirasi</label>
+							<input id="aspirationEditJudul" name="judul" type="text" maxlength="120" required>
+						</div>
+						<div class="aspiration-modal-form-field aspiration-modal-form-field-wide">
+							<label for="aspirationEditDeskripsi">Deskripsi dan usulan</label>
+							<textarea id="aspirationEditDeskripsi" name="isi_aspirasi" rows="5" maxlength="500" required></textarea>
+						</div>
+						<div class="aspiration-modal-form-field aspiration-modal-form-field-wide">
+							<label for="aspirationEditFoto">Ganti foto bukti (opsional)</label>
+							<input id="aspirationEditFoto" name="foto" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+							<p>Foto saat ini tetap digunakan jika kamu tidak memilih foto baru. Maksimal 5 MB.</p>
+						</div>
+					</div>
+				</form>
 			</div>
 
-			<footer class="aspiration-modal-footer">
-				<button type="button" class="aspiration-modal-dismiss" data-modal-close>Tutup</button>
+			<footer class="aspiration-modal-footer" id="aspirationModalFooter">
+				<div class="aspiration-modal-actions" id="aspirationModalViewActions">
+					<button type="button" class="aspiration-modal-edit" id="aspirationModalEditButton">
+						<x-icon name="pen" />
+						<span>Edit</span>
+					</button>
+					<form class="aspiration-modal-delete-form" id="aspirationDeleteForm" method="POST">
+						@csrf
+						@method('DELETE')
+						<button type="submit" class="aspiration-modal-delete" id="aspirationModalDeleteButton">
+							<x-icon name="trash-can" />
+							<span>Hapus</span>
+						</button>
+					</form>
+				</div>
+				<div class="aspiration-modal-actions" id="aspirationModalEditActions" hidden>
+					<button type="button" class="aspiration-modal-cancel" id="aspirationModalCancelEdit">Batal edit</button>
+					<button type="submit" class="aspiration-modal-edit" id="aspirationModalSaveButton" form="aspirationEditForm">
+						<x-icon name="check" />
+						<span>Simpan perubahan</span>
+					</button>
+				</div>
 			</footer>
 		</div>
 	</div>
@@ -228,6 +389,8 @@
 		<img
 			class="aspiration-photo-lightbox-image"
 			id="aspirationPhotoLightboxImage"
+			width="1600"
+			height="900"
 			alt=""
 			loading="lazy"
 			decoding="async"
@@ -258,7 +421,7 @@
 					const matchesSearch = title.includes(searchQuery) || category.includes(searchQuery);
 					const show = matchesStatus && matchesSearch;
 
-					card.style.display = show ? 'grid' : 'none';
+					card.hidden = !show;
 					if (show) visible++;
 				});
 
@@ -288,6 +451,21 @@
 			// Modal detail aspirasi
 			const modal = document.getElementById('aspirationModal');
 			const dialog = modal.querySelector('.aspiration-modal-dialog');
+			const modalDetails = document.getElementById('aspirationModalDetails');
+			const editForm = document.getElementById('aspirationEditForm');
+			const deleteForm = document.getElementById('aspirationDeleteForm');
+			const editButton = document.getElementById('aspirationModalEditButton');
+			const saveButton = document.getElementById('aspirationModalSaveButton');
+			const modalFooter = document.getElementById('aspirationModalFooter');
+			const viewActions = document.getElementById('aspirationModalViewActions');
+			const editActions = document.getElementById('aspirationModalEditActions');
+			const editFields = {
+				kategori: document.getElementById('aspirationEditKategori'),
+				tanggal: document.getElementById('aspirationEditTanggal'),
+				lokasi: document.getElementById('aspirationEditLokasi'),
+				judul: document.getElementById('aspirationEditJudul'),
+				deskripsi: document.getElementById('aspirationEditDeskripsi'),
+			};
 			const fields = {
 				icon: document.getElementById('aspirationModalIcon'),
 				kategori: document.getElementById('aspirationModalKategori'),
@@ -296,6 +474,8 @@
 				tanggal: document.getElementById('aspirationModalTanggal'),
 				lokasi: document.getElementById('aspirationModalLokasi'),
 				figure: document.getElementById('aspirationModalFigure'),
+				timeline: document.getElementById('aspirationModalTimeline'),
+				photoEmpty: document.getElementById('aspirationModalPhotoEmpty'),
 				foto: document.getElementById('aspirationModalFoto'),
 				fotoBackground: document.getElementById('aspirationModalFotoBackground'),
 				photoTrigger: document.getElementById('aspirationModalPhotoTrigger'),
@@ -305,6 +485,7 @@
 				deskripsi: document.getElementById('aspirationModalDeskripsi'),
 				tanggapan: document.getElementById('aspirationModalTanggapan'),
 				tanggapanEmpty: document.getElementById('aspirationModalTanggapanEmpty'),
+				timelineSteps: Array.from(document.querySelectorAll('[data-timeline-status]')),
 			};
 			const lightbox = document.getElementById('aspirationPhotoLightbox');
 			const lightboxImage = document.getElementById('aspirationPhotoLightboxImage');
@@ -317,6 +498,20 @@
 			let galleryImages = [];
 			let activePhotoIndex = 0;
 			let photoLoadId = 0;
+			let activeCard = null;
+
+			function setEditMode(isEditing, shouldFocus = true) {
+				modalDetails.hidden = isEditing;
+				editForm.hidden = !isEditing;
+				viewActions.hidden = isEditing;
+				editActions.hidden = !isEditing;
+
+				if (isEditing && shouldFocus) {
+					editFields.judul.focus();
+				} else if (!isEditing && shouldFocus) {
+					editButton.focus();
+				}
+			}
 
 			function getGalleryImages(photoValue) {
 				if (!photoValue) return [];
@@ -373,19 +568,23 @@
 			function renderGallery(photoValue, title) {
 				galleryImages = getGalleryImages(photoValue);
 				activePhotoIndex = 0;
-				fields.figure.hidden = galleryImages.length === 0;
+				fields.figure.hidden = false;
 				fields.thumbnails.replaceChildren();
 				fields.thumbnails.hidden = galleryImages.length < 2;
+				fields.photoEmpty.hidden = galleryImages.length !== 0;
 
 				if (galleryImages.length === 0) {
 					photoLoadId++;
 					fields.foto.removeAttribute('src');
 					fields.fotoBackground.removeAttribute('src');
 					fields.foto.hidden = true;
+					fields.fotoBackground.hidden = true;
+					fields.photoTrigger.hidden = true;
 					fields.photoTrigger.disabled = true;
 					return;
 				}
 
+				fields.photoTrigger.hidden = false;
 				galleryImages.forEach((source, index) => {
 					const thumbnail = document.createElement('button');
 					thumbnail.type = 'button';
@@ -411,6 +610,20 @@
 
 			function fillModal(card) {
 				const data = card.dataset;
+				activeCard = card;
+				editForm.action = data.updateUrl;
+				deleteForm.action = data.deleteUrl;
+				editFields.kategori.value = data.kategoriValue || 'lainnya';
+				editFields.tanggal.value = data.tanggal || '';
+				editFields.lokasi.value = data.lokasi || '';
+				editFields.judul.value = data.judul || '';
+				editFields.deskripsi.value = data.deskripsi || '';
+
+				const canManage = data.status === 'Dikirim';
+				editButton.hidden = !canManage;
+				deleteForm.hidden = !canManage;
+				modalFooter.hidden = !canManage;
+				setEditMode(false, false);
 
 				const cardIcon = card.querySelector('.student-aspiration-icon');
 				fields.icon.replaceChildren(cardIcon ? cardIcon.cloneNode(true) : document.createTextNode(''));
@@ -419,6 +632,18 @@
 				fields.judul.textContent = data.judul || '';
 				fields.status.textContent = data.status || '';
 				fields.status.className = 'student-status ' + (data.statusClass || 'status-sent');
+				const activeStep = Math.max(0, ['Dikirim', 'Diproses', 'Selesai'].indexOf(data.status));
+				fields.timelineSteps.forEach((step, index) => {
+					step.classList.toggle('is-complete', index < activeStep);
+					step.classList.toggle('is-current', index === activeStep);
+					if (index === activeStep) {
+						step.setAttribute('aria-current', 'step');
+					} else {
+						step.removeAttribute('aria-current');
+					}
+				});
+				fields.timeline.classList.toggle('is-in-progress', activeStep === 1);
+				fields.timeline.classList.toggle('is-finished', activeStep === 2);
 
 				fields.tanggal.textContent = data.tanggalLabel || '';
 				fields.tanggal.setAttribute('datetime', data.tanggal || '');
@@ -430,6 +655,34 @@
 				fields.tanggapan.textContent = tanggapan;
 				fields.tanggapan.hidden = tanggapan === '';
 				fields.tanggapanEmpty.hidden = tanggapan !== '';
+
+				const ratingSection = document.getElementById('aspirationModalRatingSection');
+				const ratingForm = document.getElementById('aspirationRatingForm');
+				const ratingInput = document.getElementById('ratingValueInput');
+				const ratingKomentar = document.getElementById('ratingKomentar');
+				const ratingSubmitBtn = document.getElementById('ratingSubmitBtn');
+				const pdfButton = document.getElementById('aspirationModalPdfButton');
+				const isCompleted = data.status === 'Selesai';
+
+				if (ratingSection && ratingForm) {
+					ratingSection.hidden = !isCompleted;
+					if (pdfButton) {
+						pdfButton.hidden = !isCompleted;
+						pdfButton.href = isCompleted ? (data.pdfUrl || '#') : '#';
+					}
+					if (isCompleted) {
+						ratingForm.action = data.ratingUrl || '#';
+						const existingRating = parseInt(data.rating || '0', 10) || 0;
+						if (ratingInput) ratingInput.value = existingRating > 0 ? String(existingRating) : '';
+						if (ratingKomentar) ratingKomentar.value = data.ulasan || '';
+						if (ratingSubmitBtn) {
+							ratingSubmitBtn.textContent = existingRating > 0 ? 'Perbarui ulasan' : 'Kirim penilaian';
+						}
+						if (window.__setAspirationRatingStars) {
+							window.__setAspirationRatingStars(existingRating);
+						}
+					}
+				}
 
 				renderGallery(data.foto, data.judul);
 			}
@@ -501,6 +754,19 @@
 				card.addEventListener('click', () => openModal(card));
 			});
 
+			editButton.addEventListener('click', () => setEditMode(true));
+			document.getElementById('aspirationModalCancelEdit').addEventListener('click', () => setEditMode(false));
+			deleteForm.addEventListener('submit', (event) => {
+				const title = activeCard?.dataset.judul || 'aspirasi ini';
+				if (!window.confirm(`Hapus "${title}"? Aspirasi yang sudah dihapus tidak dapat dipulihkan.`)) {
+					event.preventDefault();
+				}
+			});
+			editForm.addEventListener('submit', () => {
+				saveButton.disabled = true;
+				saveButton.querySelector('span').textContent = 'Menyimpan...';
+			});
+
 			modal.querySelectorAll('[data-modal-close]').forEach((element) => {
 				element.addEventListener('click', closeModal);
 			});
@@ -532,9 +798,9 @@
 					return;
 				}
 
-				const focusable = dialog.querySelectorAll(
+				const focusable = Array.from(dialog.querySelectorAll(
 					'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-				);
+				)).filter((element) => !element.closest('[hidden]'));
 
 				if (focusable.length === 0) {
 					event.preventDefault();
@@ -556,6 +822,62 @@
 					first.focus();
 				}
 			});
+
+			const ratingButtons = Array.from(document.querySelectorAll('.rating-star-btn'));
+			const ratingValueInput = document.getElementById('ratingValueInput');
+			const ratingLabelText = document.getElementById('ratingLabelText');
+			const ratingFormEl = document.getElementById('aspirationRatingForm');
+			const ratingLabels = {
+				1: 'Sangat Kurang',
+				2: 'Kurang',
+				3: 'Cukup',
+				4: 'Puas',
+				5: 'Sangat Puas',
+			};
+			let currentRating = 0;
+
+			const paintStars = (value) => {
+				ratingButtons.forEach((btn) => {
+					const star = parseInt(btn.dataset.star || '0', 10);
+					const active = star <= value;
+					btn.classList.toggle('is-active', active);
+					btn.setAttribute('aria-checked', String(star === currentRating));
+				});
+				if (ratingLabelText) {
+					ratingLabelText.textContent = value > 0
+						? `${value}/5 • ${ratingLabels[value] || ''}`
+						: 'Pilih bintang';
+				}
+			};
+
+			window.__setAspirationRatingStars = (value) => {
+				currentRating = value || 0;
+				if (ratingValueInput) {
+					ratingValueInput.value = currentRating > 0 ? String(currentRating) : '';
+				}
+				paintStars(currentRating);
+			};
+
+			ratingButtons.forEach((btn) => {
+				const star = parseInt(btn.dataset.star || '0', 10);
+				btn.addEventListener('mouseenter', () => paintStars(star));
+				btn.addEventListener('mouseleave', () => paintStars(currentRating));
+				btn.addEventListener('click', () => {
+					window.__setAspirationRatingStars(star);
+				});
+			});
+
+			if (ratingFormEl) {
+				ratingFormEl.addEventListener('submit', (event) => {
+					if (!ratingValueInput || !ratingValueInput.value) {
+						event.preventDefault();
+						if (ratingLabelText) {
+							ratingLabelText.textContent = 'Pilih 1–5 bintang dulu';
+							ratingLabelText.classList.add('is-error');
+						}
+					}
+				});
+			}
 		});
 	</script>
 @endpush

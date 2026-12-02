@@ -20,6 +20,7 @@ class StudentDashboardController extends Controller
             'counts' => $aspirasis->countBy('status'),
             'total' => $aspirasis->count(),
             'recent' => $aspirasis->take(4),
+            'categoryIcons' => KategoriController::iconsByLabel(),
         ]);
     }
 }

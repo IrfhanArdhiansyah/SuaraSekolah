@@ -88,7 +88,7 @@
 							@php($meta = $statusMap[$aspirasi->status] ?? $statusMap['Dikirim'])
 							<a class="student-aspiration-row" href="{{ route('aspirasi-saya') }}">
 								<span class="student-aspiration-icon {{ $meta['bg'] }}">
-									<x-icon name="{{ \App\Models\Kategori::iconForLabel($aspirasi->kategori?->nama_kategori ?? 'Lainnya') }}" />
+									<x-icon name="{{ $categoryIcons[$aspirasi->kategori?->nama_kategori ?? 'Lainnya'] ?? 'message' }}" />
 								</span>
 								<div class="student-aspiration-copy">
 									<strong>{{ $aspirasi->judul }}</strong>

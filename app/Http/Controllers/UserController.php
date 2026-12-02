@@ -3,88 +3,119 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
-    public function register(Request $request)
-        {
-
-        $validateData = $request->validate([
-            // validasi
-            // 'nama_input' => ['jenis validasi']
-            // required = wajib diisi
-            // minimal karakter min:3
-            'name' => ['required', 'min:3'],
-            //unique:user,field: data email tidak boleh duplikat
-            'email' =>['required', 'email', 'unique:users,email'],
-            'password' => ['required', 'min:8', 'max:10']
-        ], [
-            // teks err yang bakal muncul kalau validasi gagal
-            // 'nama_input.jenis_validasi' => 'pesan'
-            'name.required' => 'Nama lengkap harus diisi',
-            'name.min' => 'Nama lengkap harus diisi minimal 3 karakter',
-            'email.required' => 'Email harus diisi',
-            'email.unique' => 'Email harus diisi dengan data yang belum terdaftar',
-            'password.required' => 'Password Harus diisi',
-            'password.min' => 'Password harus diisi minimal 8 karakter',
-            'password.max' => 'Password harus diisi hanya sampai 10 karakter',
-        ]);
-
-        // simpan data ke database : model
-        $createAccount = User::create([
-            //nama_field => isi data
-            'name' => $validateData['name'],
-            'email' => $validateData['email'],
-            // hash : make => mengubah PW plain text menjadi karakter acak yang tidak bisa dibaca/dikenalkan ke text aslinya
-            'password' => Hash::Make($validateData['password'])
-            // 'role => 'user
-        ]);
-
-        // menentukan jika berhasil disimpan akan diarahkan ke halaman nama : return redirect()->route()
-        // mengirimkan session untuk notifikasi/info berhasil : with('nama', 'pesan')
-        return redirect()->route('login')->with('success', 'Akun berhasil dibuat. Silahkan login!');
-    }
-
-    public function login(Request $request)
+    public function register(Request $request): RedirectResponse
     {
-        $validateData = $request->validate([
-            'email' => ['required'],
-            'password' => ['required'],
+        $validatedData = $request->validate([
+            'name' => ['required', 'string', 'min:3', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8'],
         ], [
-            'email.required' => 'Email wajib diisi',
-            'password.required' => 'Password wajib diisi',
+            'name.required' => 'Nama lengkap harus diisi.',
+            'name.min' => 'Nama lengkap harus diisi minimal 3 karakter.',
+            'email.required' => 'Email harus diisi.',
+            'email.email' => 'Email harus berupa alamat email yang valid.',
+            'email.unique' => 'Email tersebut sudah terdaftar.',
+            'password.required' => 'Password harus diisi.',
+            'password.min' => 'Password harus diisi minimal 8 karakter.',
         ]);
 
-        $data =[
-            "email"=>$validateData['email'],
-            "password"=>$validateData['password'],
-        ];
-        // Auth::attempt(): memerlukan data user/email dan pw yang sudah di hashting
-        // 1. cek pw yang sudah di hashing apakah sesuai dengan pw yang sudah di input
-        // 2. mencocokan username/email dan pw dsb
-        // 3. kalau cocok data penggunanya disimpan di session/cookies
-        if(Auth::attempt($data)){
-            // regenerate idsession after login berhasil
-            $request->session()->regenerate();
+        User::create([
+            'name' => $validatedData['name'],
+            'email' => $validatedData['email'],
+            'password' => $validatedData['password'],
+        ]);
 
-            $dashboard = $request->user()->role === 'admin' ? 'admin.dashboard' : 'dashboard';
-
-            return redirect()->route($dashboard)->with('success', 'Berhasil Login!');
-        }else{
-            // jika gagal login. diarahkan kemana
-           return redirect()->route('login')->with('error', 'Email dan password tidak sesuai. Silahkan coba lagi!');  
-        }
+        return redirect()
+            ->route('login')
+            ->with('success', 'Akun berhasil dibuat. Silahkan login!');
     }
 
-    public function logout()
+    public function login(Request $request): RedirectResponse
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Email harus berupa alamat email yang valid.',
+            'password.required' => 'Password wajib diisi.',
+        ]);
+
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            return redirect()
+                ->route('login')
+                ->withInput($request->only('email'))
+                ->with('error', 'Email dan password tidak sesuai. Silahkan coba lagi!');
+        }
+
+        $request->session()->regenerate();
+
+        if (Auth::user()?->role === 'admin') {
+            return redirect()
+                ->route('admin.dashboard')
+                ->with('success', 'Login berhasil');
+        }
+
+        return redirect()
+            ->route('dashboard')
+            ->with('success', 'Berhasil Login!');
+    }
+
+    public function logout(Request $request): RedirectResponse
     {
         Auth::logout();
-        request()->session()->invalidate();
-        request()->session()->regenerateToken();
 
-        return redirect()->route('home');
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()
+            ->route('home')
+            ->with('success', 'Anda telah logout!');
+    }
+
+    public function updateProfile(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:3', 'max:255'],
+            'current_password' => ['nullable', 'string', 'required_with:password'],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+        ], [
+            'name.required' => 'Nama lengkap harus diisi.',
+            'name.min' => 'Nama lengkap harus diisi minimal 3 karakter.',
+            'name.max' => 'Nama lengkap maksimal 255 karakter.',
+            'current_password.required_with' => 'Password saat ini wajib diisi untuk mengganti password.',
+            'password.min' => 'Password baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password baru tidak sama.',
+        ]);
+
+        $user = $request->user();
+
+        if (! empty($validated['password'])) {
+            if (! Hash::check($validated['current_password'] ?? '', $user->password)) {
+                return redirect()
+                    ->route('profil')
+                    ->withInput($request->except(['password', 'password_confirmation', 'current_password']))
+                    ->withErrors(['current_password' => 'Password saat ini tidak sesuai.']);
+            }
+        }
+
+        $user->name = $validated['name'];
+
+        if (! empty($validated['password'])) {
+            $user->password = $validated['password'];
+        }
+
+        $user->save();
+
+        return redirect()
+            ->route('profil')
+            ->with('success', 'Profil berhasil diperbarui.');
     }
 }

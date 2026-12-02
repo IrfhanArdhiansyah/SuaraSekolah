@@ -144,7 +144,7 @@
                     <div class="login-field">
                         <div class="field-label-row">
                             <label for="password">Kata Sandi</label>
-                            <span class="field-hint-text">8 - 10 Karakter</span>
+                            <span class="field-hint-text">Minimal 8 karakter</span>
                         </div>
                         <div class="login-input-wrap @error('password') has-error @enderror">
                             <x-icon name="lock" class="input-icon" />

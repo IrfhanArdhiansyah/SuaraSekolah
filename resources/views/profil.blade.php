@@ -63,9 +63,122 @@
 					</div>
 					<div class="profile-detail-row">
 						<span class="profile-detail-label"><x-icon name="calendar" /> Bergabung sejak</span>
-						<strong>{{ $user->created_at?->translatedFormat('d F Y') ?? '—' }}</strong>
+						<strong>{{ $user->created_at?->translatedFormat('d F Y') ?? 'Belum tersedia' }}</strong>
 					</div>
 				</div>
+
+				<form class="profile-edit-form" method="POST" action="{{ route('profil.update') }}">
+					@csrf
+					@method('PATCH')
+
+					<div class="profile-edit-heading">
+						<h3>Edit profil</h3>
+						<p>Perbarui nama atau gunakan kata sandi baru jika diperlukan.</p>
+					</div>
+
+					<div class="profile-edit-grid">
+						<div class="profile-edit-field">
+							<label for="name">Nama lengkap</label>
+							<input
+								id="name"
+								name="name"
+								type="text"
+								value="{{ old('name', $user->name) }}"
+								minlength="3"
+								maxlength="255"
+								required
+								autocomplete="name"
+							>
+							@error('name')
+								<p class="profile-field-error">{{ $message }}</p>
+							@enderror
+						</div>
+
+						<div class="profile-edit-field">
+							<label for="current_password">Password saat ini</label>
+							<div class="profile-password-wrap">
+								<input
+									id="current_password"
+									name="current_password"
+									type="password"
+									autocomplete="current-password"
+									aria-describedby="password-help"
+								>
+								<button
+									class="password-toggle"
+									type="button"
+									data-password-toggle
+									aria-controls="current_password"
+									aria-label="Tampilkan password saat ini"
+									aria-pressed="false"
+								>
+									<x-icon name="eye" class="icon-eye" />
+									<x-icon name="eye-off" class="icon-eye-off" />
+								</button>
+							</div>
+							@error('current_password')
+								<p class="profile-field-error">{{ $message }}</p>
+							@enderror
+						</div>
+
+						<div class="profile-edit-field">
+							<label for="password">Password baru</label>
+							<div class="profile-password-wrap">
+								<input
+									id="password"
+									name="password"
+									type="password"
+									minlength="8"
+									autocomplete="new-password"
+									aria-describedby="password-help"
+								>
+								<button
+									class="password-toggle"
+									type="button"
+									data-password-toggle
+									aria-controls="password"
+									aria-label="Tampilkan password baru"
+									aria-pressed="false"
+								>
+									<x-icon name="eye" class="icon-eye" />
+									<x-icon name="eye-off" class="icon-eye-off" />
+								</button>
+							</div>
+							<p class="profile-field-help" id="password-help">Kosongkan semua kolom password jika tidak ingin mengganti password.</p>
+							@error('password')
+								<p class="profile-field-error">{{ $message }}</p>
+							@enderror
+						</div>
+
+						<div class="profile-edit-field">
+							<label for="password_confirmation">Konfirmasi password baru</label>
+							<div class="profile-password-wrap">
+								<input
+									id="password_confirmation"
+									name="password_confirmation"
+									type="password"
+									minlength="8"
+									autocomplete="new-password"
+								>
+								<button
+									class="password-toggle"
+									type="button"
+									data-password-toggle
+									aria-controls="password_confirmation"
+									aria-label="Tampilkan konfirmasi password baru"
+									aria-pressed="false"
+								>
+									<x-icon name="eye" class="icon-eye" />
+									<x-icon name="eye-off" class="icon-eye-off" />
+								</button>
+							</div>
+						</div>
+					</div>
+
+					<div class="profile-edit-actions">
+						<button class="button button-primary" type="submit">Simpan perubahan</button>
+					</div>
+				</form>
 			</section>
 		</main>
 	</div>

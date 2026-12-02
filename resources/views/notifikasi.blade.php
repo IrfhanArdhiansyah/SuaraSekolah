@@ -8,6 +8,8 @@
 		<x-student-sidebar active="notifikasi" />
 
 		<main class="student-main">
+			<x-flash-alert />
+
 			<x-student-topbar
 				eyebrow="Pusat notifikasi"
 				eyebrow-icon="bell"

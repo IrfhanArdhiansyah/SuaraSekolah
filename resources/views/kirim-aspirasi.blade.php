@@ -4,7 +4,6 @@
 @section('body-class', 'student-dashboard-page')
 
 @php
-	$categories = \App\Models\Kategori::formOptions();
 	$kategoriDipilih = old('kategori');
 @endphp
 
@@ -13,6 +12,8 @@
 		<x-student-sidebar active="kirim" />
 
 		<main class="student-main">
+			<x-flash-alert />
+
 			<x-student-topbar
 				eyebrow="Formulir aspirasi"
 				eyebrow-icon="pen-nib"

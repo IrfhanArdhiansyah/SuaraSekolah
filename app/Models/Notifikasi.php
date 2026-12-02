@@ -2,19 +2,20 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+#[Fillable([
+    'user_id',
+    'aspirasi_id',
+    'jenis_notifikasi',
+    'judul',
+    'pesan',
+    'is_read',
+])]
 class Notifikasi extends Model
 {
-    protected $fillable = [
-        'user_id',
-        'aspirasi_id',
-        'judul',
-        'pesan',
-        'is_read',
-    ];
-
     protected function casts(): array
     {
         return [

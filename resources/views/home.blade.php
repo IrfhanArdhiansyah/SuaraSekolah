@@ -384,7 +384,7 @@
                             @endphp
                             <article class="aspiration-row" data-category="{{ $filterCategory }}">
                                 <div class="aspiration-row-icon-wrap {{ $iconTone }}">
-                                    <x-icon name="{{ \App\Models\Kategori::iconForLabel($categoryName) }}" class="aspiration-row-icon" />
+                                    <x-icon name="{{ $categoryIcons[$categoryName] ?? 'message' }}" class="aspiration-row-icon" />
                                 </div>
                                 <div class="aspiration-row-copy">
                                     <h3>{{ $aspirasi->judul }}</h3>

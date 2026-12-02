@@ -50,8 +50,8 @@
         <x-navbar />
     @endunless
 
-    @if (!request()->routeIs('dashboard', 'home', 'profil', 'admin.*') && !$isAuthPage && (session('success') || session('error')))
-        <div class="container-xl pt-3 mt-3">
+    @if (!$isStudentPage && !$isAuthPage && !request()->routeIs('home') && (session('success') || session('error')))
+        <div class="flash-alert-wrap">
             <x-flash-alert />
         </div>
     @endif

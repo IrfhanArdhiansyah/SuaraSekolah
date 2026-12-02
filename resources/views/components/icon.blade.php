@@ -128,6 +128,7 @@
         'stopwatch' => 'stopwatch',
         'rocket' => 'rocket',
         'megaphone' => 'speakerphone',
+        'download' => 'download',
     ];
 
     $iconName = strtolower((string) $name);

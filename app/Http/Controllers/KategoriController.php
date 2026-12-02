@@ -8,6 +8,76 @@ use Illuminate\Http\Request;
 class KategoriController extends Controller
 {
     /**
+     * @var array<string, array{label: string, icon: string}>
+     */
+    private const FORM_OPTIONS = [
+        'fasilitas' => ['label' => 'Fasilitas & Kelas', 'icon' => 'tools'],
+        'teknologi' => ['label' => 'Teknologi & Wi-Fi', 'icon' => 'wifi'],
+        'kebersihan' => ['label' => 'Kebersihan & Sanitasi', 'icon' => 'droplet'],
+        'pembelajaran' => ['label' => 'Pembelajaran', 'icon' => 'book'],
+        'kegiatan' => ['label' => 'Ekskul & OSIS', 'icon' => 'users'],
+        'lainnya' => ['label' => 'Saran & Inovasi', 'icon' => 'bulb'],
+    ];
+
+    /**
+     * @return array<int, array{value: string, label: string, icon: string}>
+     */
+    public static function formOptions(): array
+    {
+        $options = [];
+
+        foreach (self::FORM_OPTIONS as $value => $option) {
+            $options[] = [
+                'value' => $value,
+                'label' => $option['label'],
+                'icon' => $option['icon'],
+            ];
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function formValues(): array
+    {
+        return array_keys(self::FORM_OPTIONS);
+    }
+
+    public static function labelFor(string $value): ?string
+    {
+        return self::FORM_OPTIONS[$value]['label'] ?? null;
+    }
+
+    public static function iconForLabel(string $label): string
+    {
+        foreach (self::FORM_OPTIONS as $option) {
+            if ($option['label'] === $label) {
+                return $option['icon'];
+            }
+        }
+
+        return 'message';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function iconsByLabel(): array
+    {
+        $icons = [];
+
+        foreach (self::FORM_OPTIONS as $option) {
+            $icons[$option['label']] = $option['icon'];
+        }
+
+        $icons['Lainnya'] = 'message';
+
+        return $icons;
+    }
+
+    /**
      * Display a listing of the resource.
      */
     public function index()
