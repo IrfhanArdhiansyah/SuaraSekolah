@@ -56,12 +56,6 @@
 						<strong>{{ $accountRole }}</strong>
 					</div>
 					<div class="profile-detail-row">
-						<span class="profile-detail-label"><x-icon name="circle-check" /> Status email</span>
-						<strong class="profile-email-status {{ $user->email_verified_at ? 'is-verified' : 'is-unverified' }}">
-							{{ $user->email_verified_at ? 'Terverifikasi' : 'Belum diverifikasi' }}
-						</strong>
-					</div>
-					<div class="profile-detail-row">
 						<span class="profile-detail-label"><x-icon name="calendar" /> Bergabung sejak</span>
 						<strong>{{ $user->created_at?->translatedFormat('d F Y') ?? 'Belum tersedia' }}</strong>
 					</div>

@@ -99,6 +99,9 @@
 								<strong>{{ $aspirasi['judul'] }}</strong>
 								<span class="aspiration-card-meta">
 									<small><x-icon name="tag" /> {{ $aspirasi['kategori'] }}</small>
+									@if (!empty($aspirasi['unit_penanganan']))
+										<small><x-icon name="tools" /> {{ $aspirasi['unit_penanganan'] }}</small>
+									@endif
 									@if (!empty($aspirasi['tanggapan']))
 										<span class="has-response-badge"><x-icon name="message-dots" /> Ada tanggapan</span>
 									@endif
@@ -326,7 +329,14 @@
 						</div>
 						<div class="aspiration-modal-form-field">
 							<label for="aspirationEditLokasi">Lokasi</label>
-							<input id="aspirationEditLokasi" name="lokasi" type="text" maxlength="120" required>
+							<select id="aspirationEditLokasi" name="lokasi" required>
+								<option value="" disabled>Pilih gedung</option>
+								<option value="Gedung A">Gedung A</option>
+								<option value="Gedung B">Gedung B</option>
+								<option value="Gedung C">Gedung C</option>
+								<option value="Gedung D">Gedung D</option>
+								<option value="Gedung E">Gedung E</option>
+							</select>
 						</div>
 						<div class="aspiration-modal-form-field">
 							<label for="aspirationEditJudul">Judul aspirasi</label>
@@ -615,7 +625,14 @@
 				deleteForm.action = data.deleteUrl;
 				editFields.kategori.value = data.kategoriValue || 'lainnya';
 				editFields.tanggal.value = data.tanggal || '';
-				editFields.lokasi.value = data.lokasi || '';
+				const existingLocation = data.lokasi || '';
+				editFields.lokasi.querySelectorAll('[data-legacy="true"]').forEach((option) => option.remove());
+				if (existingLocation && !Array.from(editFields.lokasi.options).some((option) => option.value === existingLocation)) {
+					const legacyOption = new Option(existingLocation, existingLocation, true, true);
+					legacyOption.dataset.legacy = 'true';
+					editFields.lokasi.add(legacyOption, 1);
+				}
+				editFields.lokasi.value = existingLocation;
 				editFields.judul.value = data.judul || '';
 				editFields.deskripsi.value = data.deskripsi || '';
 

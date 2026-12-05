@@ -7668,7 +7668,8 @@ body {
 	color: #1685f8;
 }
 
-.kirim-form-card .kirim-input-wrap input {
+.kirim-form-card .kirim-input-wrap input,
+.kirim-form-card .kirim-input-wrap select {
 	width: 100%;
 	height: 50px;
 	background: #ffffff;
@@ -7681,11 +7682,16 @@ body {
 	transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
+.kirim-form-card .kirim-input-wrap select {
+	cursor: pointer;
+}
+
 .kirim-form-card .kirim-input-wrap input::placeholder {
 	color: #94a3b8;
 }
 
-.kirim-form-card .kirim-input-wrap input:focus {
+.kirim-form-card .kirim-input-wrap input:focus,
+.kirim-form-card .kirim-input-wrap select:focus {
 	outline: none;
 	border-color: #1685f8;
 	box-shadow: 0 0 0 4px rgba(22, 133, 248, 0.12);
@@ -10218,6 +10224,28 @@ b {
 	margin-bottom: 4px;
 }
 
+.admin-recap-choice {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 9px;
+	border: 1px solid #dbeafe;
+	border-radius: 999px;
+	background: #f8fbff;
+	color: #29415f;
+	font-size: 11.5px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.admin-recap-choice input {
+	width: 15px;
+	height: 15px;
+	margin: 0;
+	accent-color: #0757b8;
+	cursor: pointer;
+}
+
 .admin-item-top-actions {
 	display: flex;
 	align-items: center;
@@ -10226,6 +10254,14 @@ b {
 
 .admin-item-top-actions form {
 	margin: 0;
+}
+
+.admin-item-date {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: #64748b;
+	font-size: 12px;
 }
 
 .admin-delete-btn {
@@ -10261,6 +10297,176 @@ b {
 
 .admin-pagination-wrap {
 	margin-top: 20px;
+	padding-top: 16px;
+	border-top: 1px solid #e7edf5;
+}
+
+.admin-pagination {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px 20px;
+}
+
+.admin-page-size-form {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+}
+
+.admin-page-size-form label {
+	margin: 0;
+	color: #475569;
+	font-size: 12.5px;
+	font-weight: 600;
+}
+
+.admin-page-size-form select {
+	min-width: 58px;
+	min-height: 36px;
+	padding: 0 26px 0 10px;
+	border: 1px solid #d8e2ef;
+	border-radius: 9px;
+	background-color: #ffffff;
+	color: #173b68;
+	font: inherit;
+	font-size: 13px;
+	font-weight: 650;
+	cursor: pointer;
+	transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.admin-page-size-form select:hover {
+	border-color: #9cc8f8;
+}
+
+.admin-page-size-form select:focus-visible {
+	outline: 3px solid #1685f8;
+	outline-offset: 2px;
+}
+
+.admin-pagination-list {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+	margin: 0;
+	padding: 4px;
+	list-style: none;
+	margin-left: auto;
+	border: 1px solid #e6edf5;
+	border-radius: 14px;
+	background: #f8fafc;
+	box-shadow: 0 5px 16px rgb(15 23 42 / 8%);
+}
+
+.admin-pagination-list li {
+	display: flex;
+}
+
+.admin-page-link {
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	min-width: 40px;
+	min-height: 40px;
+	padding: 0 9px;
+	border: 1px solid transparent;
+	border-radius: 9px;
+	background: transparent;
+	color: #29415f;
+	font-size: 13px;
+	font-weight: 650;
+	line-height: 1;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.admin-page-link svg {
+	width: 16px;
+	height: 16px;
+	flex: none;
+}
+
+.admin-page-label {
+	display: none;
+}
+
+.admin-page-link:hover {
+	border-color: #dbeafe;
+	background: #eaf5ff;
+	color: #0757b8;
+	text-decoration: none;
+}
+
+.admin-page-link:focus-visible {
+	position: relative;
+	z-index: 1;
+	outline: 3px solid #1685f8;
+	outline-offset: 2px;
+}
+
+.admin-page-link.is-active {
+	border-color: #f1f2f4;
+	background: #f1f2f4;
+	box-shadow: none;
+	color: #17202a;
+	cursor: default;
+}
+
+.admin-page-link.is-disabled {
+	color: #94a3b8;
+	cursor: not-allowed;
+}
+
+.admin-page-link.is-disabled:hover {
+	border-color: transparent;
+	background: transparent;
+	color: #94a3b8;
+}
+
+.admin-page-link.is-dots {
+	min-width: 30px;
+	color: #94a3b8;
+	cursor: default;
+}
+
+@media (max-width: 639px) {
+	.admin-pagination-wrap {
+		margin-top: 16px;
+		padding-top: 14px;
+	}
+
+	.admin-pagination {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 10px;
+	}
+
+	.admin-page-size-form {
+		justify-content: flex-start;
+	}
+
+	.admin-pagination-list {
+		margin-left: 0;
+		justify-content: center;
+	}
+
+	.admin-page-link {
+		min-width: 44px;
+		min-height: 44px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.admin-page-link {
+		transition: none;
+	}
 }
 
 /* Category Management */
@@ -10677,6 +10883,32 @@ button.student-link:hover .app-icon {
 	gap: 7px;
 }
 
+.admin-recap-export-form {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	flex-wrap: wrap;
+	margin: 0;
+}
+
+.admin-recap-selected-count {
+	color: #475569;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.admin-recap-export-form button:disabled {
+	border-color: #cbd5e1;
+	background: #e2e8f0;
+	color: #64748b;
+	cursor: not-allowed;
+}
+
+.admin-recap-clear-btn {
+	font-size: 12px;
+}
+
 .student-panel-head-actions {
 	display: flex;
 	align-items: center;
@@ -10691,4 +10923,70 @@ button.student-link:hover .app-icon {
 	gap: 10px;
 	flex-wrap: wrap;
 	margin-top: 12px;
+}
+
+/* ==========================================================================
+   UNIT PENANGANAN (Admin Assignment & Management)
+   ========================================================================== */
+
+.admin-unit-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 3px 9px;
+	border-radius: 999px;
+	background: #eef2ff;
+	color: #4338ca;
+	font-size: 11.5px;
+	font-weight: 700;
+}
+
+.admin-unit-field {
+	min-width: 190px;
+}
+
+.admin-unit-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 12px;
+	border: 1px solid #e2e8f0;
+	border-radius: 12px;
+	background: #f8fafc;
+}
+
+.admin-unit-edit-form {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex: 1 1 auto;
+	margin: 0;
+}
+
+.admin-unit-inputs {
+	display: grid;
+	grid-template-columns: minmax(150px, 0.9fr) minmax(180px, 1.3fr);
+	gap: 8px;
+	flex: 1 1 auto;
+}
+
+.admin-unit-inputs input {
+	height: 40px;
+	padding: 0 12px;
+	border: 1px solid #cbd5e1;
+	border-radius: 9px;
+	background: #ffffff;
+	color: #0f172a;
+	font-size: 13.5px;
+}
+
+@media (max-width: 720px) {
+	.admin-unit-edit-form {
+		flex-wrap: wrap;
+	}
+
+	.admin-unit-inputs {
+		grid-template-columns: 1fr;
+		width: 100%;
+	}
 }

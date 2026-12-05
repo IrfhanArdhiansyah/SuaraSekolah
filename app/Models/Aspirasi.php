@@ -41,4 +41,9 @@ class Aspirasi extends Model
     {
         return $this->hasOne(PenilaianAspirasi::class);
     }
+
+    public function penugasan(): HasOne
+    {
+        return $this->hasOne(PenugasanAspirasi::class, 'aspirasi_id')->latestOfMany('id');
+    }
 }

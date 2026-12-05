@@ -5,6 +5,7 @@
 	$adminInitials = strtoupper(substr($adminName, 0, 2));
 	$menuItems = [
 		['key' => 'dashboard', 'label' => 'Kelola Aspirasi', 'href' => route('admin.dashboard'), 'icon' => 'inbox'],
+		['key' => 'unit', 'label' => 'Unit Penanganan', 'href' => route('admin.unit.index'), 'icon' => 'tools'],
 		['key' => 'kategori', 'label' => 'Kategori', 'href' => route('admin.kategori.index'), 'icon' => 'tag'],
 		['key' => 'pengguna', 'label' => 'Pengguna', 'href' => route('admin.pengguna.index'), 'icon' => 'users'],
 	];

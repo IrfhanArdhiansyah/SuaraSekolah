@@ -64,14 +64,21 @@
 						<p>Menampilkan {{ $aspirasis->total() }} aspirasi tercatat di sistem.</p>
 					</div>
 					@if ($counts->get('Selesai', 0) > 0)
-						<a class="button button-secondary admin-pdf-recap-btn" href="{{ route('admin.aspirasi.export-pdf', ['kategori_id' => $filters['kategori_id'], 'q' => $filters['q']]) }}">
-							<x-icon name="download" />
-							<span>Download PDF Rekap (Selesai)</span>
-						</a>
+						<form id="admin-recap-export-form" class="admin-recap-export-form" action="{{ route('admin.aspirasi.export-selected-pdf') }}" method="POST">
+							@csrf
+							<div id="admin-recap-selected-ids"></div>
+							<span id="admin-recap-selected-count" class="admin-recap-selected-count" aria-live="polite">0 dipilih</span>
+							<button class="button button-secondary admin-pdf-recap-btn" type="submit" data-export-selected>
+								<x-icon name="download" />
+								<span>Ekspor pilihan</span>
+							</button>
+							<button class="button button-secondary admin-recap-clear-btn" type="button" data-clear-recap-selection>Reset pilihan</button>
+						</form>
 					@endif
 				</div>
 
 				<form class="admin-filter-bar" method="GET" action="{{ route('admin.dashboard') }}">
+					<input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
 					<div class="admin-filter-search">
 						<x-icon name="magnifying-glass" />
 						<input
@@ -97,8 +104,21 @@
 						@endforeach
 					</select>
 
+					<select name="unit_id" aria-label="Filter unit penanganan">
+						<option value="">Semua Unit</option>
+						@foreach ($units as $unit)
+							<option value="{{ $unit->id }}" @selected($filters['unit_id'] === $unit->id)>{{ $unit->nama_unit }}</option>
+						@endforeach
+					</select>
+
+					<select name="sort" aria-label="Urutkan aspirasi">
+						<option value="">Urutan: Terbaru ditambahkan</option>
+						<option value="tanggal_desc" @selected($filters['sort'] === 'tanggal_desc')>Tanggal kejadian terbaru</option>
+						<option value="tanggal_asc" @selected($filters['sort'] === 'tanggal_asc')>Tanggal kejadian terlama</option>
+					</select>
+
 					<button class="button button-primary" type="submit">Terapkan</button>
-					@if ($filters['q'] !== '' || $filters['status'] !== '' || $filters['kategori_id'] > 0)
+					@if ($filters['q'] !== '' || $filters['status'] !== '' || $filters['kategori_id'] > 0 || $filters['unit_id'] > 0 || $filters['sort'] !== '')
 						<a class="button button-secondary" href="{{ route('admin.dashboard') }}">Reset</a>
 					@endif
 				</form>
@@ -113,10 +133,26 @@
 										<span class="student-status {{ $aspirasi->status === 'Selesai' ? 'status-complete' : ($aspirasi->status === 'Diproses' ? 'status-progress' : 'status-sent') }}">
 											{{ $aspirasi->status }}
 										</span>
+										@if ($aspirasi->penugasan?->unit)
+											<span class="admin-unit-badge">
+												<x-icon name="tools" />
+												<span>{{ $aspirasi->penugasan->unit->nama_unit }}</span>
+											</span>
+										@endif
+										@if ($aspirasi->status === 'Selesai')
+											<label class="admin-recap-choice" for="admin-recap-aspirasi-{{ $aspirasi->id }}">
+												<input id="admin-recap-aspirasi-{{ $aspirasi->id }}" type="checkbox" value="{{ $aspirasi->id }}" data-recap-selection>
+												<span>Pilih rekap</span>
+											</label>
+										@endif
 									</div>
 									<h3>{{ $aspirasi->judul }}</h3>
 								</div>
 								<div class="admin-item-top-actions">
+									<span class="admin-item-date">
+										<x-icon name="calendar" />
+										<span>Kejadian {{ $aspirasi->tanggal->format('d M Y') }}</span>
+									</span>
 									<time datetime="{{ $aspirasi->created_at->toDateString() }}">{{ $aspirasi->created_at->format('d M Y') }}</time>
 									<form action="{{ route('admin.aspirasi.destroy', $aspirasi) }}" method="POST" onsubmit="return confirm('Hapus aspirasi ini secara permanen?');">
 										@csrf
@@ -182,6 +218,15 @@
 											@endforeach
 										</select>
 									</div>
+									<div class="admin-form-field admin-unit-field">
+										<label for="aspirasi-unit-{{ $aspirasi->id }}">Unit Penanganan</label>
+										<select id="aspirasi-unit-{{ $aspirasi->id }}" name="unit_id">
+											<option value="">-- Belum ditugaskan --</option>
+											@foreach ($units as $unit)
+												<option value="{{ $unit->id }}" @selected($aspirasi->penugasan?->unit_id === $unit->id)>{{ $unit->nama_unit }}</option>
+											@endforeach
+										</select>
+									</div>
 									<div class="admin-form-field admin-response-field">
 										<label for="aspirasi-response-{{ $aspirasi->id }}">Tanggapan Sekolah</label>
 										<textarea id="aspirasi-response-{{ $aspirasi->id }}" name="tanggapan" rows="2" maxlength="2000" placeholder="Tulis tanggapan resmi untuk siswa...">{{ $aspirasi->tanggapan }}</textarea>
@@ -200,9 +245,83 @@
 				</div>
 
 				<div class="admin-pagination-wrap">
-					{{ $aspirasis->links() }}
+					{{ $aspirasis->links('vendor.pagination.suara', ['filters' => $filters]) }}
 				</div>
 			</section>
 		</main>
 	</div>
 @endsection
+
+@push('scripts')
+	<script>
+		(() => {
+			const exportForm = document.getElementById('admin-recap-export-form');
+			if (!exportForm) {
+				return;
+			}
+
+			const storageKey = @json('suara-sekolah-recap-selection-' . auth()->id());
+			const checkboxes = Array.from(document.querySelectorAll('[data-recap-selection]'));
+			const selectedIdsContainer = document.getElementById('admin-recap-selected-ids');
+			const selectedCount = document.getElementById('admin-recap-selected-count');
+			const exportButton = exportForm.querySelector('[data-export-selected]');
+			const clearButton = exportForm.querySelector('[data-clear-recap-selection]');
+			let selectedIds = new Set();
+
+			try {
+				const savedIds = JSON.parse(sessionStorage.getItem(storageKey) || '[]');
+				if (Array.isArray(savedIds)) {
+					selectedIds = new Set(savedIds.map(String));
+				}
+			} catch (error) {
+				selectedIds = new Set();
+			}
+
+			const saveSelection = () => {
+				try {
+					sessionStorage.setItem(storageKey, JSON.stringify(Array.from(selectedIds)));
+				} catch (error) {
+					return;
+				}
+			};
+
+			const renderSelection = () => {
+				checkboxes.forEach((checkbox) => {
+					checkbox.checked = selectedIds.has(checkbox.value);
+				});
+
+				selectedIdsContainer.replaceChildren();
+				selectedIds.forEach((id) => {
+					const input = document.createElement('input');
+					input.type = 'hidden';
+					input.name = 'aspirasi_ids[]';
+					input.value = id;
+					selectedIdsContainer.append(input);
+				});
+
+				selectedCount.textContent = `${selectedIds.size} dipilih`;
+				exportButton.disabled = selectedIds.size === 0;
+				clearButton.disabled = selectedIds.size === 0;
+				saveSelection();
+			};
+
+			checkboxes.forEach((checkbox) => {
+				checkbox.addEventListener('change', () => {
+					if (checkbox.checked) {
+						selectedIds.add(checkbox.value);
+					} else {
+						selectedIds.delete(checkbox.value);
+					}
+					renderSelection();
+				});
+			});
+
+			clearButton.addEventListener('click', () => {
+				selectedIds.clear();
+				renderSelection();
+			});
+
+			renderSelection();
+		})();
+	</script>
+@endpush

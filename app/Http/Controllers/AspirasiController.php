@@ -16,12 +16,14 @@ use Illuminate\View\View;
 
 class AspirasiController extends Controller
 {
+    private const LOKASI_OPTIONS = ['Gedung A', 'Gedung B', 'Gedung C', 'Gedung D', 'Gedung E'];
+
     /**
      * Display a listing of the resource.
      */
     public function index(Request $request): View
     {
-        $terkirim = Aspirasi::with(['kategori', 'penilaian'])
+        $terkirim = Aspirasi::with(['kategori', 'penilaian', 'penugasan.unit'])
             ->where('user_id', $request->user()->id)
             ->latest()
             ->get()
@@ -53,7 +55,7 @@ class AspirasiController extends Controller
         $validated = $request->validate([
             'kategori' => ['required', 'string', Rule::in(KategoriController::formValues())],
             'tanggal' => ['required', 'date'],
-            'lokasi' => ['required', 'string', 'max:120'],
+            'lokasi' => ['required', 'string', Rule::in(self::LOKASI_OPTIONS)],
             'judul' => ['required', 'string', 'max:120'],
             'isi_aspirasi' => ['required', 'string', 'max:500'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
@@ -63,7 +65,7 @@ class AspirasiController extends Controller
             'tanggal.required' => 'Tanggal kejadian wajib diisi.',
             'tanggal.date' => 'Tanggal kejadian tidak valid.',
             'lokasi.required' => 'Lokasi spesifik wajib diisi.',
-            'lokasi.max' => 'Lokasi spesifik maksimal 120 karakter.',
+            'lokasi.in' => 'Pilih salah satu gedung yang tersedia.',
             'judul.required' => 'Judul aspirasi wajib diisi.',
             'judul.max' => 'Judul aspirasi maksimal 120 karakter.',
             'isi_aspirasi.required' => 'Deskripsi aspirasi wajib diisi.',
@@ -135,7 +137,7 @@ class AspirasiController extends Controller
         $validated = $request->validate([
             'kategori' => ['required', 'string', Rule::in(KategoriController::formValues())],
             'tanggal' => ['required', 'date'],
-            'lokasi' => ['required', 'string', 'max:120'],
+            'lokasi' => ['required', 'string', Rule::in(array_merge(self::LOKASI_OPTIONS, [$aspirasi->lokasi]))],
             'judul' => ['required', 'string', 'max:120'],
             'isi_aspirasi' => ['required', 'string', 'max:500'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
@@ -145,7 +147,7 @@ class AspirasiController extends Controller
             'tanggal.required' => 'Tanggal kejadian wajib diisi.',
             'tanggal.date' => 'Tanggal kejadian tidak valid.',
             'lokasi.required' => 'Lokasi spesifik wajib diisi.',
-            'lokasi.max' => 'Lokasi spesifik maksimal 120 karakter.',
+            'lokasi.in' => 'Pilih salah satu gedung yang tersedia.',
             'judul.required' => 'Judul aspirasi wajib diisi.',
             'judul.max' => 'Judul aspirasi maksimal 120 karakter.',
             'isi_aspirasi.required' => 'Deskripsi aspirasi wajib diisi.',
@@ -234,7 +236,7 @@ class AspirasiController extends Controller
     private static function presentAspirasi(Aspirasi $aspirasi): array
     {
         $namaKategori = $aspirasi->kategori->nama_kategori ?? 'Lainnya';
-        $opsiKategori = collect(KategoriController::formOptions())
+        $kategoriOption = collect(KategoriController::formOptions())
             ->firstWhere('label', $namaKategori);
 
         return [
@@ -242,7 +244,7 @@ class AspirasiController extends Controller
             'slug' => 'aspirasi-' . $aspirasi->id,
             'judul' => $aspirasi->judul,
             'kategori' => $namaKategori,
-            'kategori_value' => $opsiKategori['value'] ?? 'lainnya',
+            'kategori_value' => $kategoriOption['value'] ?? $namaKategori,
             'icon' => KategoriController::iconForLabel($namaKategori),
             'status' => $aspirasi->status,
             'status_class' => self::statusClass($aspirasi->status),
@@ -251,6 +253,7 @@ class AspirasiController extends Controller
             'deskripsi' => $aspirasi->isi_aspirasi,
             'foto' => $aspirasi->foto ? Storage::url($aspirasi->foto) : null,
             'tanggapan' => $aspirasi->tanggapan,
+            'unit_penanganan' => $aspirasi->penugasan?->unit?->nama_unit,
             'rating' => $aspirasi->penilaian?->rating,
             'ulasan' => $aspirasi->penilaian?->komentar,
         ];
@@ -303,61 +306,4 @@ class AspirasiController extends Controller
         };
     }
 
-    public static function sampleAspirations(): array
-    {
-        return [
-            'jaringan-sering-lag' => [
-                'slug' => 'jaringan-sering-lag',
-                'judul' => 'Jaringan sering lag',
-                'kategori' => 'Teknologi',
-                'icon' => 'fa-wifi',
-                'status' => 'Selesai',
-                'status_class' => 'status-complete',
-                'tanggal' => '2026-09-20',
-                'lokasi' => 'Ruang kelas lantai 2',
-                'deskripsi' => 'Koneksi internet di beberapa ruang kelas sering melambat, sehingga kegiatan belajar yang membutuhkan akses internet menjadi terganggu.',
-                'foto' => null,
-                'tanggapan' => 'Perangkat jaringan sudah diperiksa dan koneksi internet telah diperbaiki.',
-            ],
-            'lampu-sering-mati' => [
-                'slug' => 'lampu-sering-mati',
-                'judul' => 'Lampu sering mati di kelas',
-                'kategori' => 'Fasilitas',
-                'icon' => 'fa-lightbulb',
-                'status' => 'Dikirim',
-                'status_class' => 'status-sent',
-                'tanggal' => '2026-09-20',
-                'lokasi' => 'Kelas XI RPL 1',
-                'deskripsi' => 'Lampu di beberapa ruang kelas sering mengalami mati secara tiba-tiba, terutama saat proses pembelajaran berlangsung. Mohon untuk segera ditindaklanjuti agar kondisi kelas tetap terang dan kegiatan belajar mengajar dapat berjalan dengan nyaman.',
-                'foto' => null,
-                'tanggapan' => null,
-            ],
-            'kipas-tidak-berputar' => [
-                'slug' => 'kipas-tidak-berputar',
-                'judul' => 'Kipas tidak berputar',
-                'kategori' => 'Fasilitas',
-                'icon' => 'fa-fan',
-                'status' => 'Dikirim',
-                'status_class' => 'status-sent',
-                'tanggal' => '2026-09-20',
-                'lokasi' => 'Kelas X TKJ 2',
-                'deskripsi' => 'Kipas angin di ruang kelas tidak berputar sehingga suasana belajar terasa panas. Mohon dilakukan pemeriksaan dan perbaikan.',
-                'foto' => null,
-                'tanggapan' => null,
-            ],
-            'toilet-lantai-dua' => [
-                'slug' => 'toilet-lantai-dua',
-                'judul' => 'Toilet lantai 2 putra mampet',
-                'kategori' => 'Fasilitas',
-                'icon' => 'fa-toilet',
-                'status' => 'Diproses',
-                'status_class' => 'status-progress',
-                'tanggal' => '2026-09-20',
-                'lokasi' => 'Toilet putra lantai 2',
-                'deskripsi' => 'Toilet putra di lantai dua mengalami mampet dan belum dapat digunakan dengan baik. Mohon segera diperiksa agar fasilitas kembali nyaman digunakan.',
-                'foto' => null,
-                'tanggapan' => 'Laporan sudah diteruskan kepada petugas sarana dan prasarana.',
-            ],
-        ];
-    }
 }

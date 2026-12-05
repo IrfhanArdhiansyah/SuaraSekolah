@@ -24,17 +24,33 @@ class KategoriController extends Controller
      */
     public static function formOptions(): array
     {
-        $options = [];
+        $defaultOptions = [];
 
         foreach (self::FORM_OPTIONS as $value => $option) {
-            $options[] = [
+            $defaultOptions[] = [
                 'value' => $value,
                 'label' => $option['label'],
                 'icon' => $option['icon'],
             ];
         }
 
-        return $options;
+        $databaseOptions = Kategori::query()
+            ->orderBy('nama_kategori')
+            ->get()
+            ->map(fn (Kategori $kategori): array => [
+                'value' => $kategori->nama_kategori,
+                'label' => $kategori->nama_kategori,
+                'icon' => self::iconForLabel($kategori->nama_kategori),
+            ])
+            ->all();
+
+        $optionsByLabel = [];
+
+        foreach (array_merge($defaultOptions, $databaseOptions) as $option) {
+            $optionsByLabel[$option['label']] ??= $option;
+        }
+
+        return array_values($optionsByLabel);
     }
 
     /**
@@ -42,12 +58,16 @@ class KategoriController extends Controller
      */
     public static function formValues(): array
     {
-        return array_keys(self::FORM_OPTIONS);
+        return array_column(self::formOptions(), 'value');
     }
 
     public static function labelFor(string $value): ?string
     {
-        return self::FORM_OPTIONS[$value]['label'] ?? null;
+        if (isset(self::FORM_OPTIONS[$value])) {
+            return self::FORM_OPTIONS[$value]['label'];
+        }
+
+        return Kategori::query()->where('nama_kategori', $value)->value('nama_kategori');
     }
 
     public static function iconForLabel(string $label): string
@@ -72,7 +92,9 @@ class KategoriController extends Controller
             $icons[$option['label']] = $option['icon'];
         }
 
-        $icons['Lainnya'] = 'message';
+        foreach (Kategori::query()->orderBy('nama_kategori')->get() as $kategori) {
+            $icons[$kategori->nama_kategori] = self::iconForLabel($kategori->nama_kategori);
+        }
 
         return $icons;
     }

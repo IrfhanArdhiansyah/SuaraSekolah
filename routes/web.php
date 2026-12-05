@@ -3,7 +3,6 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AspirasiController;
 use App\Http\Controllers\AdminAspirasiController;
-use App\Http\Controllers\AdminManagementController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PenilaianAspirasiController;
@@ -59,18 +58,24 @@ Route::post('/logout', [UserController::class, 'logout'])->name('logout');
 Route::middleware(['IsLoggedIn', 'IsAdmin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminAspirasiController::class, 'index'])->name('dashboard');
     Route::get('/aspirasi/export-pdf', [AdminAspirasiController::class, 'exportPdf'])->name('aspirasi.export-pdf');
+    Route::post('/aspirasi/export-pdf/selected', [AdminAspirasiController::class, 'exportSelectedPdf'])->name('aspirasi.export-selected-pdf');
     Route::get('/aspirasi/{aspirasi}/pdf', [AdminAspirasiController::class, 'exportSinglePdf'])->name('aspirasi.pdf');
     Route::patch('/aspirasi/{aspirasi}', [AdminAspirasiController::class, 'update'])->name('aspirasi.update');
     Route::delete('/aspirasi/{aspirasi}', [AdminAspirasiController::class, 'destroy'])->name('aspirasi.destroy');
 
-    Route::get('/kategori', [AdminManagementController::class, 'kategoriIndex'])->name('kategori.index');
-    Route::post('/kategori', [AdminManagementController::class, 'kategoriStore'])->name('kategori.store');
-    Route::patch('/kategori/{kategori}', [AdminManagementController::class, 'kategoriUpdate'])->name('kategori.update');
-    Route::delete('/kategori/{kategori}', [AdminManagementController::class, 'kategoriDestroy'])->name('kategori.destroy');
+    Route::get('/kategori', [AdminAspirasiController::class, 'kategoriIndex'])->name('kategori.index');
+    Route::post('/kategori', [AdminAspirasiController::class, 'kategoriStore'])->name('kategori.store');
+    Route::patch('/kategori/{kategori}', [AdminAspirasiController::class, 'kategoriUpdate'])->name('kategori.update');
+    Route::delete('/kategori/{kategori}', [AdminAspirasiController::class, 'kategoriDestroy'])->name('kategori.destroy');
 
-    Route::get('/pengguna', [AdminManagementController::class, 'penggunaIndex'])->name('pengguna.index');
-    Route::patch('/pengguna/{user}/role', [AdminManagementController::class, 'penggunaUpdateRole'])->name('pengguna.role');
-    Route::delete('/pengguna/{user}', [AdminManagementController::class, 'penggunaDestroy'])->name('pengguna.destroy');
+    Route::get('/pengguna', [AdminAspirasiController::class, 'penggunaIndex'])->name('pengguna.index');
+    Route::patch('/pengguna/{user}/role', [AdminAspirasiController::class, 'penggunaUpdateRole'])->name('pengguna.role');
+    Route::delete('/pengguna/{user}', [AdminAspirasiController::class, 'penggunaDestroy'])->name('pengguna.destroy');
+
+    Route::get('/unit-penanganan', [AdminAspirasiController::class, 'unitIndex'])->name('unit.index');
+    Route::post('/unit-penanganan', [AdminAspirasiController::class, 'unitStore'])->name('unit.store');
+    Route::patch('/unit-penanganan/{unit}', [AdminAspirasiController::class, 'unitUpdate'])->name('unit.update');
+    Route::delete('/unit-penanganan/{unit}', [AdminAspirasiController::class, 'unitDestroy'])->name('unit.destroy');
 });
 
 

@@ -181,6 +181,7 @@ class AspirasiPdfGenerator
         $rows = [
             ['Judul Aspirasi', $aspirasi->judul],
             ['Kategori', $aspirasi->kategori?->nama_kategori ?? 'Lainnya'],
+            ['Unit Penanganan', $aspirasi->penugasan?->unit?->nama_unit ?? '-'],
             ['Status', $aspirasi->status],
             ['Pengirim', ($aspirasi->user?->name ?? 'Siswa') . ($aspirasi->user?->email ? ' (' . $aspirasi->user->email . ')' : '')],
             ['Tanggal Kejadian', $aspirasi->tanggal?->format('d M Y') ?? '-'],

@@ -121,4 +121,51 @@ class AdminPanelTest extends TestCase
             'role' => 'admin',
         ]);
     }
+
+    public function test_admin_can_sort_aspirations_by_event_date(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $student = User::factory()->create(['role' => 'user']);
+        $kategori = Kategori::firstOrCreate(['nama_kategori' => 'Fasilitas & Kelas']);
+
+        Aspirasi::create([
+            'user_id' => $student->id,
+            'kategori_id' => $kategori->id,
+            'judul' => 'Aspirasi tertua',
+            'lokasi' => 'Ruang X RPL 1',
+            'isi_aspirasi' => 'Laporan kejadian paling awal.',
+            'tanggal' => '2026-01-05',
+            'status' => 'Dikirim',
+        ]);
+
+        Aspirasi::create([
+            'user_id' => $student->id,
+            'kategori_id' => $kategori->id,
+            'judul' => 'Aspirasi tengah',
+            'lokasi' => 'Ruang X RPL 1',
+            'isi_aspirasi' => 'Laporan kejadian di tengah.',
+            'tanggal' => '2026-06-15',
+            'status' => 'Dikirim',
+        ]);
+
+        Aspirasi::create([
+            'user_id' => $student->id,
+            'kategori_id' => $kategori->id,
+            'judul' => 'Aspirasi terbaru',
+            'lokasi' => 'Ruang X RPL 1',
+            'isi_aspirasi' => 'Laporan kejadian paling akhir.',
+            'tanggal' => '2026-11-20',
+            'status' => 'Dikirim',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard', ['sort' => 'tanggal_asc']))
+            ->assertOk()
+            ->assertSeeInOrder(['Aspirasi tertua', 'Aspirasi tengah', 'Aspirasi terbaru']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard', ['sort' => 'tanggal_desc']))
+            ->assertOk()
+            ->assertSeeInOrder(['Aspirasi terbaru', 'Aspirasi tengah', 'Aspirasi tertua']);
+    }
 }

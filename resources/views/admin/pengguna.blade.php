@@ -124,7 +124,7 @@
 				</div>
 
 				<div class="admin-pagination-wrap">
-					{{ $users->links() }}
+					{{ $users->links('vendor.pagination.suara') }}
 				</div>
 			</section>
 		</main>

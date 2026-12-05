@@ -91,7 +91,12 @@
 									<label for="lokasi">Lokasi spesifik <span class="is-required">*</span></label>
 									<div class="kirim-input-wrap">
 										<span class="kirim-input-icon"><x-icon name="location-dot" /></span>
-										<input id="lokasi" name="lokasi" type="text" placeholder="Contoh: Gedung B lantai 2, Lab RPL 2" value="{{ old('lokasi') }}" required>
+										<select id="lokasi" name="lokasi" required>
+											<option value="" selected disabled>Pilih gedung</option>
+											@foreach (['Gedung A', 'Gedung B', 'Gedung C', 'Gedung D', 'Gedung E'] as $gedung)
+												<option value="{{ $gedung }}" @selected(old('lokasi') === $gedung)>{{ $gedung }}</option>
+											@endforeach
+										</select>
 									</div>
 								</div>
 							</div>
